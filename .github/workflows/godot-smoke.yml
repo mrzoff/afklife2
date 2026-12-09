@@ -1,0 +1,28 @@
+name: Godot Smoke
+
+on:
+  push:
+    branches:
+      - master
+      - stage-0-foundation
+  pull_request:
+    branches:
+      - master
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Import project
+        run: godot --headless --path . --editor --quit
+
+      - name: Mesh and procedural placement smoke
+        run: godot --headless --path . -s res://tests/smoke_mesh.gd
+
+      - name: Main scene smoke
+        run: godot --headless --path . -s res://tests/smoke_main.gd
