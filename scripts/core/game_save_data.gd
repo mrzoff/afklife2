@@ -9,11 +9,6 @@ const VALID_SPECIES := ["tree", "shrub", "flower"]
 
 static func create_new(world_seed: int = DEFAULT_WORLD_SEED, now_utc: int = -1) -> Dictionary:
 	var timestamp := now_utc if now_utc >= 0 else int(Time.get_unix_time_from_system())
-	var environment := EnvironmentalSimulation.normalize_state(
-		source.get("environment", {}),
-		int(source.get("world_seed", DEFAULT_WORLD_SEED)),
-		maxi(int(simulation.get("world_age_seconds", 0)), 0)
-	)
 	return {
 		"schema_version": CURRENT_VERSION,
 		"world_seed": world_seed,
@@ -22,7 +17,7 @@ static func create_new(world_seed: int = DEFAULT_WORLD_SEED, now_utc: int = -1) 
 		"last_save_utc": timestamp,
 		"plants_initialized": false,
 		"plants": [],
-		"environment": {},
+		"environment": EnvironmentalSimulation.create_initial_state(world_seed, 0),
 		"simulation": {
 			"world_age_seconds": 0,
 			"ecosystem_growth": 0.0
@@ -84,6 +79,11 @@ static func normalize(raw: Variant) -> Dictionary:
 			# An intentionally empty initialized ecosystem is valid.
 			initialized = true
 
+	var environment := EnvironmentalSimulation.normalize_state(
+		source.get("environment", {}),
+		int(source.get("world_seed", DEFAULT_WORLD_SEED)),
+		maxi(int(simulation.get("world_age_seconds", 0)), 0)
+	)
 	return {
 		"schema_version": CURRENT_VERSION,
 		"world_seed": int(source.get("world_seed", DEFAULT_WORLD_SEED)),

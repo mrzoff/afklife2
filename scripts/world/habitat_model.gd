@@ -42,6 +42,8 @@ static func cell_id_at(point: Vector2) -> String:
 	var iz := int(floor((point.y - GRID_MIN_Z) / CELL_SIZE))
 	if ix < 0 or ix >= GRID_WIDTH or iz < 0 or iz >= GRID_HEIGHT:
 		return ""
+	if classify(cell_center(ix, iz)) != "dry_land":
+		return ""
 	return "hab_%02d_%02d" % [ix, iz]
 
 static func cell_center(ix: int, iz: int) -> Vector2:
