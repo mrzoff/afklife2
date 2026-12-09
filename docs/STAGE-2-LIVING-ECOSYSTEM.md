@@ -15,15 +15,22 @@ Make vegetation authoritative saved world state rather than a fresh visual-only 
 - Deterministic initial population generated from the saved world seed, with varied young starting ages rather than a fully mature island.
 - Three plant species groups: trees, shrubs and flowers.
 - Three growth stages per species, derived from saved age.
-- Production growth milestones: trees 1h / 6h, shrubs 30m / 3h, flowers 15m / 1.5h.
-- Production natural spread intervals: flowers 2h, shrubs 4h, trees 8h.
+- Production growth milestones: trees 1h / 6h, shrubs 1h / 6h, flowers 1.5h / 6h.
+- Production natural spread intervals: flowers 4h, shrubs 6h, trees 8h.
 - Deterministic natural spread with spacing and island-boundary checks.
 - Global population cap of 240 plants to bound simulation and mobile rendering.
 - Startup catch-up runs before child world nodes build their visuals.
 - A 60-second active-session autosave advances the same simulation and refreshes visuals only when plants change.
 - Plant visuals are reconstructed from saved plant records; generated meshes are not stored.
 - Return log reports population, maturation and new sprouts.
-- Smoke coverage for deterministic generation, accelerated early growth, spread, population bounds, offline integration and v1-to-v2 save migration.
+- Smoke coverage for deterministic generation, accelerated early growth, species stage diversity in a 3.5-minute QA window, spread, population bounds, offline integration and v1-to-v2 save migration.
+
+## Balance pass
+
+- Shrubs now mature at 1h / 6h, avoiding the previous 30m / 3h rush to the adult stage.
+- Flowers now mature at 1.5h / 6h, keeping them in the middle stage longer instead of rapidly becoming almost entirely adult.
+- Spread intervals are flowers 4h, shrubs 6h and trees 8h. Flower spread remains early enough to overlap with maturation, while shrub expansion is less aggressive.
+- A dedicated smoke window checks that both shrubs and flowers retain a mix of mid-growth and mature plants after 3.5 real minutes at the temporary 100x QA rate.
 
 ## Temporary QA clock
 

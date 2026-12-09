@@ -10,8 +10,8 @@ const TEST_TIME_SCALE := 100.0
 
 # Production balance: visible early growth, then a slower path to a mature ecosystem.
 const TREE_SPREAD_SECONDS := 8.0 * 3600.0
-const SHRUB_SPREAD_SECONDS := 4.0 * 3600.0
-const FLOWER_SPREAD_SECONDS := 2.0 * 3600.0
+const SHRUB_SPREAD_SECONDS := 6.0 * 3600.0
+const FLOWER_SPREAD_SECONDS := 4.0 * 3600.0
 const ISLAND_RADIUS_X := 18.0
 const ISLAND_RADIUS_Z := 14.0
 
@@ -121,15 +121,15 @@ static func growth_stage(species: String, age_seconds: float) -> int:
 				return 1
 			return 2
 		"shrub":
-			if age_seconds < 1800.0:
+			if age_seconds < 3600.0:
 				return 0
-			if age_seconds < 3.0 * 3600.0:
+			if age_seconds < 6.0 * 3600.0:
 				return 1
 			return 2
 		"flower":
-			if age_seconds < 900.0:
-				return 0
 			if age_seconds < 1.5 * 3600.0:
+				return 0
+			if age_seconds < 6.0 * 3600.0:
 				return 1
 			return 2
 	return 0

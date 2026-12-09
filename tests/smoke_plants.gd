@@ -42,6 +42,19 @@ func _run() -> void:
 		push_error("SMOKE one-hour population cap exceeded")
 		failures += 1
 
+	# A 3.5-minute real-time QA window (5h50m biological) should retain
+	# a visible mix of mid-growth and mature shrubs/flowers, not mature them all.
+	var balance_window := PlantSimulation.advance(initial, 210, 20261209)
+	var stage_counts := {"shrub": [0, 0, 0], "flower": [0, 0, 0]}
+	for plant in balance_window["plants"]:
+		var species := str(plant.get("species", ""))
+		if stage_counts.has(species):
+			var stage := PlantSimulation.growth_stage(species, float(plant.get("age_seconds", 0.0)))
+			stage_counts[species][stage] += 1
+	for species in ["shrub", "flower"]:
+		if stage_counts[species][1] <= 0 or stage_counts[species][2] <= 0:
+			push_error("SMOKE QA balance window lost stage diversity for " + species)
+			failures += 1
 	var advanced := PlantSimulation.advance(initial, 24 * 60 * 60, 20261209)
 	var repeated_advance := PlantSimulation.advance(initial, 24 * 60 * 60, 20261209)
 	if advanced["plants"].size() != repeated_advance["plants"].size():
@@ -121,5 +134,5 @@ func _run() -> void:
 		push_error("SMOKE biological QA multiplier changed the real-world clock")
 		failures += 1
 
-	print("SMOKE plants_initial=", initial.size(), " after_hour=", one_hour["plants"].size(), " after_day=", advanced["plants"].size(), " after_week=", capped["plants"].size(), " failures=", failures)
+	print("SMOKE plants_initial=", initial.size(), " balance_window_shrub=", stage_counts["shrub"], " balance_window_flower=", stage_counts["flower"], " after_hour=", one_hour["plants"].size(), " after_day=", advanced["plants"].size(), " after_week=", capped["plants"].size(), " failures=", failures)
 	quit(1 if failures > 0 else 0)
