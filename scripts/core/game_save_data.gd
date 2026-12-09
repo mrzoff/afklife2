@@ -2,13 +2,18 @@ class_name GameSaveData
 extends RefCounted
 ## Versioned authoritative state. Scene nodes and meshes are never persisted.
 
-const CURRENT_VERSION := 2
+const CURRENT_VERSION := 3
 const DEFAULT_WORLD_SEED := 20261209
 const VALID_SPECIES := ["tree", "shrub", "flower"]
 
 
 static func create_new(world_seed: int = DEFAULT_WORLD_SEED, now_utc: int = -1) -> Dictionary:
 	var timestamp := now_utc if now_utc >= 0 else int(Time.get_unix_time_from_system())
+	var environment := EnvironmentalSimulation.normalize_state(
+		source.get("environment", {}),
+		int(source.get("world_seed", DEFAULT_WORLD_SEED)),
+		maxi(int(simulation.get("world_age_seconds", 0)), 0)
+	)
 	return {
 		"schema_version": CURRENT_VERSION,
 		"world_seed": world_seed,
@@ -17,6 +22,7 @@ static func create_new(world_seed: int = DEFAULT_WORLD_SEED, now_utc: int = -1) 
 		"last_save_utc": timestamp,
 		"plants_initialized": false,
 		"plants": [],
+		"environment": {},
 		"simulation": {
 			"world_age_seconds": 0,
 			"ecosystem_growth": 0.0
@@ -61,11 +67,15 @@ static func normalize(raw: Variant) -> Dictionary:
 			var plant_id := str(plant.get("id", ""))
 			if plant_id.is_empty():
 				continue
+			var x := clampf(float(plant.get("x", 0.0)), -1000.0, 1000.0)
+			var z := clampf(float(plant.get("z", 0.0)), -1000.0, 1000.0)
+			if not HabitatModel.is_plantable(Vector2(x, z), species):
+				continue
 			plants.append({
 				"id": plant_id,
 				"species": species,
-				"x": clampf(float(plant.get("x", 0.0)), -1000.0, 1000.0),
-				"z": clampf(float(plant.get("z", 0.0)), -1000.0, 1000.0),
+				"x": x,
+				"z": z,
 				"age_seconds": clampf(float(plant.get("age_seconds", 0.0)), 0.0, 315360000.0),
 				"spread_seconds": clampf(float(plant.get("spread_seconds", 0.0)), 0.0, 31536000.0),
 				"spread_count": clampi(int(plant.get("spread_count", 0)), 0, 100000)
@@ -82,6 +92,7 @@ static func normalize(raw: Variant) -> Dictionary:
 		"last_save_utc": last_save,
 		"plants_initialized": initialized,
 		"plants": plants,
+		"environment": environment,
 		"simulation": {
 			"world_age_seconds": maxi(int(simulation.get("world_age_seconds", 0)), 0),
 			"ecosystem_growth": clampf(float(simulation.get("ecosystem_growth", 0.0)), 0.0, 1000000000.0)

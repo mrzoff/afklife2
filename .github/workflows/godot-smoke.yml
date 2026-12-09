@@ -10,6 +10,7 @@ on:
   pull_request:
     branches:
       - master
+      - stage-2-living-ecosystem
 
 jobs:
   smoke:
@@ -37,6 +38,9 @@ jobs:
 
       - name: AFK session persist equivalence smoke
         run: godot --headless --path . -s res://tests/smoke_afk_session_persist.gd
+
+      - name: Integrated ecosystem model smoke
+        run: godot --headless --path . -s res://tests/smoke_ecosystem.gd
 
       - name: Main scene smoke
         run: godot --headless --path . -s res://tests/smoke_main.gd
