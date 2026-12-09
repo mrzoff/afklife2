@@ -3,9 +3,15 @@ extends RefCounted
 ## Deterministic plant lifecycle and bounded natural spread.
 
 const MAX_PLANTS := 240
-const TREE_SPREAD_SECONDS := 24.0 * 3600.0
-const SHRUB_SPREAD_SECONDS := 18.0 * 3600.0
-const FLOWER_SPREAD_SECONDS := 12.0 * 3600.0
+
+# TEMPORARY QA SETTING: plant biology runs 100x faster for Stage 2 manual tests.
+# Restore to 1.0 after acceptance; never ship the accelerated value.
+const TEST_TIME_SCALE := 100.0
+
+# Production balance: visible early growth, then a slower path to a mature ecosystem.
+const TREE_SPREAD_SECONDS := 8.0 * 3600.0
+const SHRUB_SPREAD_SECONDS := 4.0 * 3600.0
+const FLOWER_SPREAD_SECONDS := 2.0 * 3600.0
 const ISLAND_RADIUS_X := 18.0
 const ISLAND_RADIUS_Z := 14.0
 
@@ -25,7 +31,8 @@ static func create_initial_plants(world_seed: int) -> Array:
 			continue
 		if Vector2(point.x - 3.5, point.y + 1.2).length() < 3.0:
 			continue
-		plants.append(_make_plant("tree_%03d" % tree_count, "tree", point, 8.0 * 3600.0))
+		var plant_id := "tree_%03d" % tree_count
+		plants.append(_make_plant(plant_id, "tree", point, _initial_age(world_seed, plant_id, 2.0 * 3600.0)))
 		tree_count += 1
 		if tree_count >= 42:
 			break
@@ -36,7 +43,8 @@ static func create_initial_plants(world_seed: int) -> Array:
 			continue
 		if Vector2(point.x + 4.5, point.y - 2.5).length() < 3.2:
 			continue
-		plants.append(_make_plant("shrub_%03d" % shrub_count, "shrub", point, 4.0 * 3600.0))
+		var plant_id := "shrub_%03d" % shrub_count
+		plants.append(_make_plant(plant_id, "shrub", point, _initial_age(world_seed, plant_id, 1.0 * 3600.0)))
 		shrub_count += 1
 		if shrub_count >= 36:
 			break
@@ -47,7 +55,8 @@ static func create_initial_plants(world_seed: int) -> Array:
 			continue
 		if Vector2(point.x - 3.5, point.y + 1.2).length() < 2.5:
 			continue
-		plants.append(_make_plant("flower_%03d" % flower_count, "flower", point, 2.0 * 3600.0))
+		var plant_id := "flower_%03d" % flower_count
+		plants.append(_make_plant(plant_id, "flower", point, _initial_age(world_seed, plant_id, 0.5 * 3600.0)))
 		flower_count += 1
 		if flower_count >= 48:
 			break
@@ -60,15 +69,17 @@ static func advance(source_plants: Array, elapsed_seconds: int, world_seed: int)
 	if elapsed == 0 or plants.is_empty():
 		return {"plants": plants, "sprouted": 0, "matured": 0}
 
+	# Scale only biological time. World clock, offline cap and world-age remain real-time.
+	var biological_elapsed := float(elapsed) * TEST_TIME_SCALE
 	var matured := 0
 	for i in plants.size():
 		var plant: Dictionary = plants[i]
 		var old_stage := growth_stage(str(plant.get("species", "")), float(plant.get("age_seconds", 0.0)))
-		plant["age_seconds"] = float(plant.get("age_seconds", 0.0)) + elapsed
+		plant["age_seconds"] = float(plant.get("age_seconds", 0.0)) + biological_elapsed
 		var new_stage := growth_stage(str(plant.get("species", "")), float(plant["age_seconds"]))
 		if new_stage > old_stage:
 			matured += 1
-		plant["spread_seconds"] = float(plant.get("spread_seconds", 0.0)) + elapsed
+		plant["spread_seconds"] = float(plant.get("spread_seconds", 0.0)) + biological_elapsed
 		plants[i] = plant
 
 	var sprouted := 0
@@ -106,22 +117,28 @@ static func growth_stage(species: String, age_seconds: float) -> int:
 		"tree":
 			if age_seconds < 3600.0:
 				return 0
-			if age_seconds < 8.0 * 3600.0:
+			if age_seconds < 6.0 * 3600.0:
 				return 1
 			return 2
 		"shrub":
 			if age_seconds < 1800.0:
 				return 0
-			if age_seconds < 4.0 * 3600.0:
+			if age_seconds < 3.0 * 3600.0:
 				return 1
 			return 2
 		"flower":
 			if age_seconds < 900.0:
 				return 0
-			if age_seconds < 2.0 * 3600.0:
+			if age_seconds < 1.5 * 3600.0:
 				return 1
 			return 2
 	return 0
+
+
+static func _initial_age(world_seed: int, plant_id: String, max_age_seconds: float) -> float:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(hash("%d:%s:initial_age" % [world_seed, plant_id]))
+	return rng.randf_range(0.0, max_age_seconds)
 
 
 static func _make_plant(plant_id: String, species: String, point: Vector2, age: float) -> Dictionary:

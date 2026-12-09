@@ -1,5 +1,5 @@
 extends SceneTree
-## Deterministic plant lifecycle, spread and schema migration smoke tests.
+## Deterministic plant lifecycle, accelerated QA, spread and schema migration smoke tests.
 
 
 func _init() -> void:
@@ -13,6 +13,9 @@ func _run() -> void:
 	if initial.size() != repeated.size() or initial.size() < 60:
 		push_error("SMOKE initial plant population is missing or unstable")
 		failures += 1
+	if initial.size() > PlantSimulation.MAX_PLANTS:
+		push_error("SMOKE initial population exceeds the global cap")
+		failures += 1
 	for i in initial.size():
 		if str(initial[i]["id"]) != str(repeated[i]["id"]):
 			push_error("SMOKE plant IDs are not deterministic")
@@ -22,6 +25,22 @@ func _run() -> void:
 			push_error("SMOKE plant positions are not deterministic")
 			failures += 1
 			break
+		if absf(float(initial[i]["age_seconds"]) - float(repeated[i]["age_seconds"])) > 0.0001:
+			push_error("SMOKE initial plant ages are not deterministic")
+			failures += 1
+			break
+
+	# With the temporary 100x QA clock, one real hour exercises a full early-growth window.
+	var one_hour := PlantSimulation.advance(initial, 60 * 60, 20261209)
+	if int(one_hour["matured"]) <= 0:
+		push_error("SMOKE accelerated one-hour run did not mature any plants")
+		failures += 1
+	if int(one_hour["sprouted"]) <= 0:
+		push_error("SMOKE accelerated one-hour run did not produce any sprouts")
+		failures += 1
+	if one_hour["plants"].size() > PlantSimulation.MAX_PLANTS:
+		push_error("SMOKE one-hour population cap exceeded")
+		failures += 1
 
 	var advanced := PlantSimulation.advance(initial, 24 * 60 * 60, 20261209)
 	var repeated_advance := PlantSimulation.advance(initial, 24 * 60 * 60, 20261209)
@@ -37,6 +56,20 @@ func _run() -> void:
 	if advanced["plants"].size() <= initial.size():
 		push_error("SMOKE mature plants did not spread during a full day")
 		failures += 1
+	if advanced["plants"].size() > PlantSimulation.MAX_PLANTS:
+		push_error("SMOKE one-day population cap exceeded")
+		failures += 1
+
+	# Seven-day catch-up must remain bounded and deterministic even with the QA multiplier.
+	var capped := PlantSimulation.advance(initial, 7 * 24 * 60 * 60, 20261209)
+	if capped["plants"].size() > PlantSimulation.MAX_PLANTS:
+		push_error("SMOKE seven-day population cap exceeded")
+		failures += 1
+	var capped_repeat := PlantSimulation.advance(initial, 7 * 24 * 60 * 60, 20261209)
+	if capped["plants"].size() != capped_repeat["plants"].size():
+		push_error("SMOKE seven-day result is not deterministic")
+		failures += 1
+
 	for plant in advanced["plants"]:
 		if PlantSimulation.growth_stage(str(plant["species"]), float(plant["age_seconds"])) < 0:
 			push_error("SMOKE invalid plant growth stage")
@@ -57,11 +90,6 @@ func _run() -> void:
 			failures += 1
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(plant_save_path))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(plant_save_path + ".bak"))
-
-	var capped := PlantSimulation.advance(initial, 7 * 24 * 60 * 60, 20261209)
-	if capped["plants"].size() > PlantSimulation.MAX_PLANTS:
-		push_error("SMOKE plant population cap exceeded")
-		failures += 1
 
 	var legacy := {
 		"schema_version": 1,
@@ -89,6 +117,9 @@ func _run() -> void:
 	if offline_save["plants"].size() != int(report["plant_count"]):
 		push_error("SMOKE plant state and report count differ")
 		failures += 1
+	if int(report["simulated_seconds"]) != 24 * 60 * 60:
+		push_error("SMOKE biological QA multiplier changed the real-world clock")
+		failures += 1
 
-	print("SMOKE plants_initial=", initial.size(), " after_day=", advanced["plants"].size(), " failures=", failures)
+	print("SMOKE plants_initial=", initial.size(), " after_hour=", one_hour["plants"].size(), " after_day=", advanced["plants"].size(), " after_week=", capped["plants"].size(), " failures=", failures)
 	quit(1 if failures > 0 else 0)
