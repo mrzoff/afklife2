@@ -50,6 +50,8 @@ static func normalize(raw: Variant) -> Dictionary:
 			return {}
 		initialized = bool(source.get("plants_initialized", false))
 		for value in plants_value:
+			if plants.size() >= 240:
+				break
 			if not value is Dictionary:
 				continue
 			var plant: Dictionary = value

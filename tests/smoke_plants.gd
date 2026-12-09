@@ -23,10 +23,17 @@ func _run() -> void:
 			failures += 1
 			break
 
-	var save := GameSaveData.create_new(20261209, 1000)
-	save["plants"] = initial
-	save["plants_initialized"] = true
 	var advanced := PlantSimulation.advance(initial, 24 * 60 * 60, 20261209)
+	var repeated_advance := PlantSimulation.advance(initial, 24 * 60 * 60, 20261209)
+	if advanced["plants"].size() != repeated_advance["plants"].size():
+		push_error("SMOKE offline plant spread is not deterministic")
+		failures += 1
+	else:
+		for i in advanced["plants"].size():
+			if str(advanced["plants"][i]["id"]) != str(repeated_advance["plants"][i]["id"]):
+				push_error("SMOKE offline plant IDs are not deterministic")
+				failures += 1
+				break
 	if advanced["plants"].size() <= initial.size():
 		push_error("SMOKE mature plants did not spread during a full day")
 		failures += 1
@@ -35,6 +42,26 @@ func _run() -> void:
 			push_error("SMOKE invalid plant growth stage")
 			failures += 1
 			break
+
+	var plant_save_path := "user://afk_island_plant_smoke.json"
+	var persistent_state := GameSaveData.create_new(20261209, 1000)
+	persistent_state["plants"] = advanced["plants"]
+	persistent_state["plants_initialized"] = true
+	if not SaveService.save_game(persistent_state, plant_save_path):
+		push_error("SMOKE plant save failed")
+		failures += 1
+	else:
+		var plant_loaded := SaveService.load_game(plant_save_path)
+		if not plant_loaded.get("ok", false) or plant_loaded["data"]["plants"].size() != advanced["plants"].size():
+			push_error("SMOKE plant population did not survive save/load")
+			failures += 1
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(plant_save_path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(plant_save_path + ".bak"))
+
+	var capped := PlantSimulation.advance(initial, 7 * 24 * 60 * 60, 20261209)
+	if capped["plants"].size() > PlantSimulation.MAX_PLANTS:
+		push_error("SMOKE plant population cap exceeded")
+		failures += 1
 
 	var legacy := {
 		"schema_version": 1,

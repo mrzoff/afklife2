@@ -3,9 +3,9 @@ extends RefCounted
 ## Deterministic plant lifecycle and bounded natural spread.
 
 const MAX_PLANTS := 240
-const TREE_SPREAD_SECONDS := 86400.0
-const SHRUB_SPREAD_SECONDS := 43200.0
-const FLOWER_SPREAD_SECONDS := 28800.0
+const TREE_SPREAD_SECONDS := 24.0 * 3600.0
+const SHRUB_SPREAD_SECONDS := 18.0 * 3600.0
+const FLOWER_SPREAD_SECONDS := 12.0 * 3600.0
 const ISLAND_RADIUS_X := 18.0
 const ISLAND_RADIUS_Z := 14.0
 
@@ -25,7 +25,7 @@ static func create_initial_plants(world_seed: int) -> Array:
 			continue
 		if Vector2(point.x - 3.5, point.y + 1.2).length() < 3.0:
 			continue
-		plants.append(_make_plant("tree_%03d" % tree_count, "tree", point, 6.0 * 3600.0))
+		plants.append(_make_plant("tree_%03d" % tree_count, "tree", point, 8.0 * 3600.0))
 		tree_count += 1
 		if tree_count >= 42:
 			break
@@ -36,7 +36,7 @@ static func create_initial_plants(world_seed: int) -> Array:
 			continue
 		if Vector2(point.x + 4.5, point.y - 2.5).length() < 3.2:
 			continue
-		plants.append(_make_plant("shrub_%03d" % shrub_count, "shrub", point, 3.0 * 3600.0))
+		plants.append(_make_plant("shrub_%03d" % shrub_count, "shrub", point, 4.0 * 3600.0))
 		shrub_count += 1
 		if shrub_count >= 36:
 			break
@@ -47,7 +47,7 @@ static func create_initial_plants(world_seed: int) -> Array:
 			continue
 		if Vector2(point.x - 3.5, point.y + 1.2).length() < 2.5:
 			continue
-		plants.append(_make_plant("flower_%03d" % flower_count, "flower", point, 90.0 * 60.0))
+		plants.append(_make_plant("flower_%03d" % flower_count, "flower", point, 2.0 * 3600.0))
 		flower_count += 1
 		if flower_count >= 48:
 			break
@@ -88,7 +88,6 @@ static func advance(source_plants: Array, elapsed_seconds: int, world_seed: int)
 		if available <= 0:
 			continue
 		var spread_count := int(parent.get("spread_count", 0))
-		var spawned_for_parent := 0
 		for attempt in mini(available, 2):
 			if plants.size() >= MAX_PLANTS:
 				break
@@ -96,7 +95,6 @@ static func advance(source_plants: Array, elapsed_seconds: int, world_seed: int)
 			if not child.is_empty():
 				plants.append(child)
 				sprouted += 1
-				spawned_for_parent += 1
 		parent["spread_seconds"] = fmod(spread_time, interval)
 		parent["spread_count"] = spread_count + available
 		plants[i] = parent
