@@ -5,6 +5,7 @@ on:
     branches:
       - master
       - stage-0-foundation
+      - stage-1-save-offline
   pull_request:
     branches:
       - master
@@ -23,6 +24,9 @@ jobs:
 
       - name: Mesh and procedural placement smoke
         run: godot --headless --path . -s res://tests/smoke_mesh.gd
+
+      - name: Save and offline simulation smoke
+        run: godot --headless --path . -s res://tests/smoke_persistence.gd
 
       - name: Main scene smoke
         run: godot --headless --path . -s res://tests/smoke_main.gd
