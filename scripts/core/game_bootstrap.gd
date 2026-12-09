@@ -88,7 +88,7 @@ func _advance_and_save(reason: String) -> void:
 func _log_report(report: Dictionary, reason: String) -> void:
 	if reason == "autosave":
 		if int(report.get("plants_matured", 0)) > 0 or int(report.get("plants_sprouted", 0)) > 0:
-			print("ECOSYSTEM: plants ", report.get("plant_count", 0), "; matured +", report.get("plants_matured", 0), "; sprouted +", report.get("plants_sprouted", 0))
+			print("ECOSYSTEM: plants ", report.get("plant_count", 0), "; matured +", report.get("plants_matured", 0), "; sprouted +", report.get("plants_sprouted", 0), "; soil cells ", report.get("habitat_cells", 0), "; soil steps ", report.get("environment_steps", 0))
 		return
 	if int(report.get("simulated_seconds", 0)) > 0:
 		print(
