@@ -126,7 +126,7 @@ func _render_vegetation(island_builder, saved_plants: Array) -> void:
 		var species := str(plant.get("species", ""))
 		var point := Vector2(float(plant.get("x", 0.0)), float(plant.get("z", 0.0)))
 		var stage := PlantSimulation.growth_stage(species, float(plant.get("age_seconds", 0.0)))
-		var stage_scale := [0.28, 0.66, 1.0][stage]
+		var stage_scale: float = [0.28, 0.66, 1.0][stage]
 		var plant_id := str(plant.get("id", "plant"))
 		match species:
 			"tree":

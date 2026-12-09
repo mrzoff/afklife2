@@ -19,7 +19,9 @@ func _enter_tree() -> void:
 		var seed_value := GameSaveData.DEFAULT_WORLD_SEED
 		var world := get_node_or_null("World")
 		if world != null:
-			seed_value = int(world.get("world_seed"))
+			var configured_seed: Variant = world.get("world_seed")
+			if typeof(configured_seed) == TYPE_INT:
+				seed_value = configured_seed
 		_save_data = GameSaveData.create_new(seed_value)
 
 	if not bool(_save_data.get("plants_initialized", false)):
