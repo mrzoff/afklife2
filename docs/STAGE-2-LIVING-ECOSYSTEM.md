@@ -2,7 +2,7 @@
 
 **Branch:** `stage-2-living-ecosystem`  
 **Engine:** Godot 4.3  
-**Status:** Accelerated QA balance pass; manual visual validation pending.
+**Status:** Balance accepted; offline AFK equivalence fix in progress (keep TEST_TIME_SCALE=100 until final production pass).
 
 ## Scope
 
@@ -32,11 +32,18 @@ Make vegetation authoritative saved world state rather than a fresh visual-only 
 - Spread intervals are flowers 4h, shrubs 6h and trees 8h. Flower spread remains early enough to overlap with maturation, while shrub expansion is less aggressive.
 - A dedicated smoke window checks that both shrubs and flowers retain a mix of mid-growth and mature plants after 3.5 real minutes at the temporary 100x QA rate.
 
+## Offline reproduction invariant
+
+- Plant catch-up subdivides biological time into fixed 1-hour quanta (`BIOLOGICAL_STEP_SECONDS`).
+- Equal real elapsed time must yield equal plant populations whether the game opens once or many times.
+- Hard population cap remains 240. Island spacing typically soft-caps near ~221; that is accepted and is not a failure.
+- `tests/smoke_afk_equivalence.gd` locks `1×24h == 24×1h`, `1×7d == 168×1h`, offline session chopping, zero-elapsed noop and 7-day clamp.
+
 ## Temporary QA clock
 
 - `PlantSimulation.TEST_TIME_SCALE = 100.0` accelerates plant biology only.
 - The world clock, displayed simulated seconds, world age and seven-day offline cap remain real-time.
-- This multiplier is temporary and MUST be restored to `1.0` after manual acceptance.
+- This multiplier is temporary and MUST be restored to `1.0` after acceptance of offline equivalence + final production pass.
 - Saves created while the multiplier is active contain accelerated plant ages. Back up the save before testing; discard the QA save after the multiplier is removed, or regenerate the test world. Do not carry accelerated test ages into production.
 
 ## Current limits

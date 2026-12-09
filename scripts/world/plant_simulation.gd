@@ -15,7 +15,9 @@ const FLOWER_SPREAD_SECONDS := 4.0 * 3600.0
 const ISLAND_RADIUS_X := 18.0
 const ISLAND_RADIUS_Z := 14.0
 
-
+# Internal AFK quantum in biological seconds. Offline catch-up is subdivided into
+# these steps so one long absence matches many shorter sessions for the same elapsed time.
+const BIOLOGICAL_STEP_SECONDS := 3600.0
 static func create_initial_plants(world_seed: int) -> Array:
 	var plants: Array = []
 	var land := Rect2(-14.0, -11.0, 28.0, 22.0)
@@ -69,17 +71,32 @@ static func advance(source_plants: Array, elapsed_seconds: int, world_seed: int)
 	if elapsed == 0 or plants.is_empty():
 		return {"plants": plants, "sprouted": 0, "matured": 0}
 
-	# Scale only biological time. World clock, offline cap and world-age remain real-time.
-	var biological_elapsed := float(elapsed) * TEST_TIME_SCALE
+	# Scale only biological time. World clock / offline cap stay in real seconds.
+	# Subdivide into fixed biological quanta so AFK results depend on elapsed time,
+	# not on how many external advance() calls the game made.
+	var remaining_bio := float(elapsed) * TEST_TIME_SCALE
+	var sprouted := 0
+	var matured := 0
+	while remaining_bio > 0.00001:
+		var step_bio := minf(BIOLOGICAL_STEP_SECONDS, remaining_bio)
+		var step := _advance_biological_step(plants, step_bio, world_seed)
+		plants = step["plants"]
+		sprouted += int(step["sprouted"])
+		matured += int(step["matured"])
+		remaining_bio -= step_bio
+	return {"plants": plants, "sprouted": sprouted, "matured": matured}
+
+
+static func _advance_biological_step(plants: Array, biological_dt: float, world_seed: int) -> Dictionary:
 	var matured := 0
 	for i in plants.size():
 		var plant: Dictionary = plants[i]
 		var old_stage := growth_stage(str(plant.get("species", "")), float(plant.get("age_seconds", 0.0)))
-		plant["age_seconds"] = float(plant.get("age_seconds", 0.0)) + biological_elapsed
+		plant["age_seconds"] = float(plant.get("age_seconds", 0.0)) + biological_dt
 		var new_stage := growth_stage(str(plant.get("species", "")), float(plant["age_seconds"]))
 		if new_stage > old_stage:
 			matured += 1
-		plant["spread_seconds"] = float(plant.get("spread_seconds", 0.0)) + biological_elapsed
+		plant["spread_seconds"] = float(plant.get("spread_seconds", 0.0)) + biological_dt
 		plants[i] = plant
 
 	var sprouted := 0
@@ -98,8 +115,10 @@ static func advance(source_plants: Array, elapsed_seconds: int, world_seed: int)
 		var available := int(floor(spread_time / interval))
 		if available <= 0:
 			continue
+		# With a 1h biological quantum, available is normally 0–1 per parent.
+		# Long absences simply run many quanta, so AFK results follow elapsed time.
 		var spread_count := int(parent.get("spread_count", 0))
-		for attempt in mini(available, 2):
+		for attempt in available:
 			if plants.size() >= MAX_PLANTS:
 				break
 			var child := _try_spawn(parent, spread_count + attempt + 1, world_seed, plants)
@@ -107,6 +126,7 @@ static func advance(source_plants: Array, elapsed_seconds: int, world_seed: int)
 				plants.append(child)
 				sprouted += 1
 		parent["spread_seconds"] = fmod(spread_time, interval)
+		# Consume completed intervals so spawn ordinals stay aligned with biology time.
 		parent["spread_count"] = spread_count + available
 		plants[i] = parent
 	return {"plants": plants, "sprouted": sprouted, "matured": matured}

@@ -32,5 +32,8 @@ jobs:
       - name: Plant lifecycle and migration smoke
         run: godot --headless --path . -s res://tests/smoke_plants.gd
 
+      - name: AFK elapsed-time equivalence smoke
+        run: godot --headless --path . -s res://tests/smoke_afk_equivalence.gd
+
       - name: Main scene smoke
         run: godot --headless --path . -s res://tests/smoke_main.gd
