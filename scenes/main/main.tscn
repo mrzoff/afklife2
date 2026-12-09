@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=3 uid="uid://bq8afkislandmain01"]
+
+[ext_resource type="Script" path="res://scripts/world/prototype_world_builder.gd" id="1_world"]
+[ext_resource type="Script" path="res://scripts/interaction/ortho_camera_controller.gd" id="2_cam"]
+
+[node name="Main" type="Node3D"]
+
+[node name="World" type="Node3D" parent="."]
+script = ExtResource("1_world")
+world_seed = 20261209
+
+[node name="CameraRig" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("2_cam")
+start_size = 18.0
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 28)
+current = true

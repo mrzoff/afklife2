@@ -1,0 +1,39 @@
+# Godot 4
+.godot/
+*.translation
+
+# Import leftovers
+.import/
+
+# Exports
+export/
+*.apk
+*.aab
+*.ipa
+*.exe
+*.x86_64
+*.dmg
+*.app
+*.zip
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Secrets / local
+.env
+.env.*
+*.keystore
+*.jks
+google-services.json
+AuthKey_*.p8
+
+# Local captures
+captures/
+*.log
