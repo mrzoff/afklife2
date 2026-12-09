@@ -2,7 +2,7 @@
 
 **Branch:** `stage-2-living-ecosystem`  
 **Engine:** Godot 4.3  
-**Status:** Implementation submitted for CI and manual visual validation.
+**Status:** CI passed; manual visual validation pending.
 
 ## Scope
 
