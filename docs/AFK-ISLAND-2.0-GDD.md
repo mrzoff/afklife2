@@ -51,7 +51,7 @@ No core system should require the player to keep the application open.
 ## 5. World and growth rules
 
 - The island is continuous-looking and organic; technical chunking may be used internally but must not dictate visible square borders.
-- Trees and other plants use seeded, irregular placement with minimum spacing and habitat constraints.
+- Trees and other plants use seeded, irregular placement with minimum spacing and habitat constraints. Plant IDs, species, positions, ages and spread state are authoritative saved data.
 - Expansion happens gradually at island edges and should visually blend into existing terrain.
 - Land, water, sand, vegetation and structures need clear visual separation.
 - Water bodies should eventually be represented by terrain-aware depressions or explicit shoreline geometry, not merely a flat surface laid over grass.

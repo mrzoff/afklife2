@@ -7,6 +7,7 @@ const ResidentScript = preload("res://scripts/residents/simple_resident.gd")
 const BirdScript = preload("res://scripts/animals/simple_bird.gd")
 
 @export var world_seed: int = 20261209
+var plant_state: Array = []
 
 const TREE_COLORS := [
 	Color(0.28, 0.48, 0.30),
@@ -47,7 +48,7 @@ func _build() -> void:
 	pond.material_override = _vertex_color_material(0.92)
 	add_child(pond)
 
-	_scatter_vegetation(island_builder)
+	_render_vegetation(island_builder, plant_state)
 	_add_house(Vector3(3.5, island_builder.height, -1.2))
 	_add_residents(island_builder.height)
 	_add_birds(island_builder.height)
@@ -97,64 +98,57 @@ func _add_lighting() -> void:
 	add_child(env_node)
 
 
-func _scatter_vegetation(island_builder) -> void:
-	var land := Rect2(-14, -11, 28, 22)
-	var tree_points: PackedVector2Array = PoissonDiskScn.sample(land, 2.6, 28, world_seed)
-	var shrub_points: PackedVector2Array = PoissonDiskScn.sample(land, 1.7, 24, world_seed + 17)
-	var flower_points: PackedVector2Array = PoissonDiskScn.sample(land, 1.1, 20, world_seed + 91)
+func refresh_vegetation(saved_plants: Array) -> void:
+	plant_state = saved_plants.duplicate(true)
+	var island_builder = IslandMeshBuilderScn.new()
+	island_builder.seed_value = world_seed
+	_render_vegetation(island_builder, plant_state)
+
+
+func _render_vegetation(island_builder, saved_plants: Array) -> void:
+	for node_name in ["Trees", "Shrubs", "Flowers"]:
+		var old_group := get_node_or_null(node_name)
+		if old_group != null:
+			remove_child(old_group)
+			old_group.queue_free()
 
 	var trees := Node3D.new()
 	trees.name = "Trees"
 	add_child(trees)
-
-	var tree_count := 0
-	for p in tree_points:
-		if not _is_plantable(p, island_builder):
-			continue
-		if Vector2(p.x + 4.5, p.y - 2.5).length() < 3.4:
-			continue
-		if Vector2(p.x - 3.5, p.y + 1.2).length() < 3.0:
-			continue
-		var kind := tree_count % TREE_COLORS.size()
-		var tree := _make_tree(TREE_COLORS[kind], 0.85 + float(kind) * 0.12)
-		tree.position = Vector3(p.x, island_builder.height, p.y)
-		tree.rotate_y(float(tree_count) * 0.7)
-		trees.add_child(tree)
-		tree_count += 1
-		if tree_count >= 42:
-			break
-
 	var shrubs := Node3D.new()
 	shrubs.name = "Shrubs"
 	add_child(shrubs)
-	var shrub_i := 0
-	for p in shrub_points:
-		if not _is_plantable(p, island_builder):
-			continue
-		if Vector2(p.x + 4.5, p.y - 2.5).length() < 3.2:
-			continue
-		var shrub := _make_shrub()
-		shrub.position = Vector3(p.x, island_builder.height, p.y)
-		shrubs.add_child(shrub)
-		shrub_i += 1
-		if shrub_i >= 36:
-			break
-
 	var flowers := Node3D.new()
 	flowers.name = "Flowers"
 	add_child(flowers)
-	var flower_i := 0
-	for p in flower_points:
-		if not _is_plantable(p, island_builder):
-			continue
-		if Vector2(p.x - 3.5, p.y + 1.2).length() < 2.5:
-			continue
-		var flower := _make_flower(FLOWER_COLORS[flower_i % FLOWER_COLORS.size()])
-		flower.position = Vector3(p.x, island_builder.height, p.y)
-		flowers.add_child(flower)
-		flower_i += 1
-		if flower_i >= 48:
-			break
+
+	for plant in saved_plants:
+		var species := str(plant.get("species", ""))
+		var point := Vector2(float(plant.get("x", 0.0)), float(plant.get("z", 0.0)))
+		var stage := PlantSimulation.growth_stage(species, float(plant.get("age_seconds", 0.0)))
+		var stage_scale := [0.28, 0.66, 1.0][stage]
+		var plant_id := str(plant.get("id", "plant"))
+		match species:
+			"tree":
+				var color_index := absi(hash(plant_id)) % TREE_COLORS.size()
+				var tree := _make_tree(TREE_COLORS[color_index], stage_scale * (0.85 + float(color_index) * 0.12))
+				tree.position = Vector3(point.x, island_builder.height, point.y)
+				tree.rotate_y(float(absi(hash(plant_id)) % 628) / 100.0)
+				tree.name = plant_id
+				trees.add_child(tree)
+			"shrub":
+				var shrub := _make_shrub()
+				shrub.scale = Vector3.ONE * stage_scale
+				shrub.position = Vector3(point.x, island_builder.height, point.y)
+				shrub.name = plant_id
+				shrubs.add_child(shrub)
+			"flower":
+				var color_index := absi(hash(plant_id)) % FLOWER_COLORS.size()
+				var flower := _make_flower(FLOWER_COLORS[color_index])
+				flower.scale = Vector3.ONE * stage_scale
+				flower.position = Vector3(point.x, island_builder.height, point.y)
+				flower.name = plant_id
+				flowers.add_child(flower)
 
 
 func _is_plantable(p: Vector2, island_builder) -> bool:
