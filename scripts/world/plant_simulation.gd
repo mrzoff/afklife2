@@ -65,29 +65,54 @@ static func create_initial_plants(world_seed: int) -> Array:
 	return plants
 
 
-static func advance(source_plants: Array, elapsed_seconds: int, world_seed: int) -> Dictionary:
+static func advance(
+	source_plants: Array,
+	elapsed_seconds: int,
+	world_seed: int,
+	biological_time_before: float = 0.0
+) -> Dictionary:
 	var plants: Array = source_plants.duplicate(true)
 	var elapsed := maxi(elapsed_seconds, 0)
 	if elapsed == 0 or plants.is_empty():
 		return {"plants": plants, "sprouted": 0, "matured": 0}
 
 	# Scale only biological time. World clock / offline cap stay in real seconds.
-	# Subdivide into fixed biological quanta so AFK results depend on elapsed time,
-	# not on how many external advance() calls the game made.
-	var remaining_bio := float(elapsed) * TEST_TIME_SCALE
+	# Walk an absolute biological timeline so equal elapsed time matches across
+	# session chops, including partial quanta (e.g. 90x1m vs 1x90m).
+	var bio_start := maxf(biological_time_before, 0.0)
+	var bio_end := bio_start + float(elapsed) * TEST_TIME_SCALE
 	var sprouted := 0
 	var matured := 0
-	while remaining_bio > 0.00001:
-		var step_bio := minf(BIOLOGICAL_STEP_SECONDS, remaining_bio)
-		var step := _advance_biological_step(plants, step_bio, world_seed)
+	var cursor := bio_start
+	while cursor < bio_end - 0.00001:
+		var next_boundary: float = floorf(cursor / BIOLOGICAL_STEP_SECONDS) * BIOLOGICAL_STEP_SECONDS + BIOLOGICAL_STEP_SECONDS
+		if next_boundary <= cursor + 0.00001:
+			next_boundary = cursor + BIOLOGICAL_STEP_SECONDS
+		var step_end: float = minf(next_boundary, bio_end)
+		var step_bio: float = step_end - cursor
+		# Spawns only on absolute quantum boundaries so partial session chops compose.
+		var allow_spread := _is_quantum_boundary(step_end)
+		var step := _advance_biological_step(plants, step_bio, world_seed, allow_spread)
 		plants = step["plants"]
 		sprouted += int(step["sprouted"])
 		matured += int(step["matured"])
-		remaining_bio -= step_bio
+		cursor = step_end
 	return {"plants": plants, "sprouted": sprouted, "matured": matured}
 
 
-static func _advance_biological_step(plants: Array, biological_dt: float, world_seed: int) -> Dictionary:
+static func _is_quantum_boundary(biological_time: float) -> bool:
+	if biological_time <= 0.0:
+		return false
+	var scaled: float = biological_time / BIOLOGICAL_STEP_SECONDS
+	return absf(scaled - roundf(scaled)) <= 0.00001
+
+
+static func _advance_biological_step(
+	plants: Array,
+	biological_dt: float,
+	world_seed: int,
+	allow_spread: bool
+) -> Dictionary:
 	var matured := 0
 	for i in plants.size():
 		var plant: Dictionary = plants[i]
@@ -100,6 +125,9 @@ static func _advance_biological_step(plants: Array, biological_dt: float, world_
 		plants[i] = plant
 
 	var sprouted := 0
+	if not allow_spread:
+		return {"plants": plants, "sprouted": sprouted, "matured": matured}
+
 	var parent_count := plants.size()
 	for i in parent_count:
 		if plants.size() >= MAX_PLANTS:
@@ -115,8 +143,7 @@ static func _advance_biological_step(plants: Array, biological_dt: float, world_
 		var available := int(floor(spread_time / interval))
 		if available <= 0:
 			continue
-		# With a 1h biological quantum, available is normally 0–1 per parent.
-		# Long absences simply run many quanta, so AFK results follow elapsed time.
+		# With quantum-boundary spawning, available is normally 0–1 per parent per hour.
 		var spread_count := int(parent.get("spread_count", 0))
 		for attempt in available:
 			if plants.size() >= MAX_PLANTS:

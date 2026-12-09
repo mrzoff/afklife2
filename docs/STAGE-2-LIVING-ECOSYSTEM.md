@@ -34,10 +34,11 @@ Make vegetation authoritative saved world state rather than a fresh visual-only 
 
 ## Offline reproduction invariant
 
-- Plant catch-up subdivides biological time into fixed 1-hour quanta (`BIOLOGICAL_STEP_SECONDS`).
+- Plant catch-up walks an absolute biological timeline in 1-hour quanta (`BIOLOGICAL_STEP_SECONDS`), using world age as the clock origin.
+- Aging continues across partial segments; spawning resolves only on absolute quantum boundaries so chops like `1×90m == 3×30m == 90×1m` compose.
 - Equal real elapsed time must yield equal plant populations whether the game opens once or many times.
-- Hard population cap remains 240. Island spacing typically soft-caps near ~221; that is accepted and is not a failure.
-- `tests/smoke_afk_equivalence.gd` locks `1×24h == 24×1h`, `1×7d == 168×1h`, offline session chopping, zero-elapsed noop and 7-day clamp.
+- Hard population cap remains 240. Island spacing typically soft-caps near ~224; that is accepted and is not a failure.
+- `tests/smoke_afk_equivalence.gd` locks remainder chops, `1×24h == 24×1h`, `1×7d == 168×1h`, offline session chopping, zero-elapsed noop and 7-day clamp.
 
 ## Temporary QA clock
 
