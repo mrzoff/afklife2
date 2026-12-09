@@ -42,9 +42,17 @@ func _run() -> void:
 		push_error("SMOKE growth calculation mismatch")
 		exit_code = 1
 
+	var checkpoint_before_rollback := int(restored["last_simulation_utc"])
 	var backwards := OfflineSimulation.advance(restored, 103000)
 	if int(backwards.get("simulated_seconds", -1)) != 0:
 		push_error("SMOKE clock rollback must not subtract or add time")
+		exit_code = 1
+	if int(restored["last_simulation_utc"]) != checkpoint_before_rollback:
+		push_error("SMOKE clock rollback moved the UTC checkpoint backwards")
+		exit_code = 1
+	var clock_recovered := OfflineSimulation.advance(restored, 103600)
+	if int(clock_recovered.get("simulated_seconds", -1)) != 0:
+		push_error("SMOKE clock recovery double-counted elapsed time")
 		exit_code = 1
 
 	var capped_state := GameSaveData.create_new(77, 1000)

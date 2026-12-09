@@ -20,7 +20,8 @@ static func advance(save_data: Dictionary, now_utc: int, max_offline_seconds: in
 	simulation["world_age_seconds"] = int(simulation.get("world_age_seconds", 0)) + allowed_elapsed
 	simulation["ecosystem_growth"] = float(simulation.get("ecosystem_growth", 0.0)) + float(allowed_elapsed) / GROWTH_SECONDS_PER_POINT
 	normalized["simulation"] = simulation
-	normalized["last_simulation_utc"] = maxi(now_utc, 0)
+	# A clock rollback must not move the checkpoint backwards and cause double simulation later.
+	normalized["last_simulation_utc"] = maxi(previous_timestamp, now_utc)
 
 	save_data.clear()
 	save_data.merge(normalized, true)
