@@ -28,10 +28,6 @@ static func create_initial_plants(world_seed: int) -> Array:
 	for point in tree_points:
 		if not _is_plantable(point):
 			continue
-		if Vector2(point.x + 4.5, point.y - 2.5).length() < 3.4:
-			continue
-		if Vector2(point.x - 3.5, point.y + 1.2).length() < 3.0:
-			continue
 		var plant_id := "tree_%03d" % tree_count
 		plants.append(_make_plant(plant_id, "tree", point, _initial_age(world_seed, plant_id, 2.0 * 3600.0)))
 		tree_count += 1
@@ -42,8 +38,6 @@ static func create_initial_plants(world_seed: int) -> Array:
 	for point in shrub_points:
 		if not _is_plantable(point):
 			continue
-		if Vector2(point.x + 4.5, point.y - 2.5).length() < 3.2:
-			continue
 		var plant_id := "shrub_%03d" % shrub_count
 		plants.append(_make_plant(plant_id, "shrub", point, _initial_age(world_seed, plant_id, 1.0 * 3600.0)))
 		shrub_count += 1
@@ -53,8 +47,6 @@ static func create_initial_plants(world_seed: int) -> Array:
 	var flower_count := 0
 	for point in flower_points:
 		if not _is_plantable(point):
-			continue
-		if Vector2(point.x - 3.5, point.y + 1.2).length() < 2.5:
 			continue
 		var plant_id := "flower_%03d" % flower_count
 		plants.append(_make_plant(plant_id, "flower", point, _initial_age(world_seed, plant_id, 0.5 * 3600.0)))
@@ -68,7 +60,8 @@ static func advance(
 	source_plants: Array,
 	elapsed_seconds: int,
 	world_seed: int,
-	biological_time_before: float = 0.0
+	biological_time_before: float = 0.0,
+	environment_state: Array = []
 ) -> Dictionary:
 	var plants: Array = source_plants.duplicate(true)
 	var elapsed := maxi(elapsed_seconds, 0)
@@ -91,7 +84,7 @@ static func advance(
 		var step_bio: float = step_end - cursor
 		# Spawns only on absolute quantum boundaries so partial session chops compose.
 		var allow_spread := _is_quantum_boundary(step_end)
-		var step := _advance_biological_step(plants, step_bio, world_seed, allow_spread)
+		var step := _advance_biological_step(plants, step_bio, world_seed, allow_spread, environment_state)
 		plants = step["plants"]
 		sprouted += int(step["sprouted"])
 		matured += int(step["matured"])
@@ -110,17 +103,23 @@ static func _advance_biological_step(
 	plants: Array,
 	biological_dt: float,
 	world_seed: int,
-	allow_spread: bool
+	allow_spread: bool,
+	environment_state: Array = []
 ) -> Dictionary:
 	var matured := 0
+	var environment_index := EnvironmentalSimulation.index_by_id(environment_state) if not environment_state.is_empty() else {}
 	for i in plants.size():
 		var plant: Dictionary = plants[i]
-		var old_stage := growth_stage(str(plant.get("species", "")), float(plant.get("age_seconds", 0.0)))
-		plant["age_seconds"] = float(plant.get("age_seconds", 0.0)) + biological_dt
-		var new_stage := growth_stage(str(plant.get("species", "")), float(plant["age_seconds"]))
+		var species := str(plant.get("species", ""))
+		var point := Vector2(float(plant.get("x", 0.0)), float(plant.get("z", 0.0)))
+		var growth_modifier := EnvironmentalSimulation.growth_modifier(point, species, environment_index) if not environment_index.is_empty() else 1.0
+		var effective_dt := biological_dt * growth_modifier
+		var old_stage := growth_stage(species, float(plant.get("age_seconds", 0.0)))
+		plant["age_seconds"] = float(plant.get("age_seconds", 0.0)) + effective_dt
+		var new_stage := growth_stage(species, float(plant["age_seconds"]))
 		if new_stage > old_stage:
 			matured += 1
-		plant["spread_seconds"] = float(plant.get("spread_seconds", 0.0)) + biological_dt
+		plant["spread_seconds"] = float(plant.get("spread_seconds", 0.0)) + effective_dt
 		plants[i] = plant
 
 	var sprouted := 0
@@ -147,7 +146,7 @@ static func _advance_biological_step(
 		for attempt in available:
 			if plants.size() >= MAX_PLANTS:
 				break
-			var child := _try_spawn(parent, spread_count + attempt + 1, world_seed, plants)
+			var child := _try_spawn(parent, spread_count + attempt + 1, world_seed, plants, environment_index)
 			if not child.is_empty():
 				plants.append(child)
 				sprouted += 1
@@ -200,9 +199,7 @@ static func _make_plant(plant_id: String, species: String, point: Vector2, age: 
 
 
 static func _is_plantable(point: Vector2) -> bool:
-	var nx := point.x / ISLAND_RADIUS_X
-	var nz := point.y / ISLAND_RADIUS_Z
-	return sqrt(nx * nx + nz * nz) < 0.78
+	return HabitatModel.is_plantable(point)
 
 
 static func _spread_interval(species: String) -> float:
@@ -216,8 +213,9 @@ static func _spread_interval(species: String) -> float:
 	return 0.0
 
 
-static func _try_spawn(parent: Dictionary, ordinal: int, world_seed: int, existing: Array) -> Dictionary:
+static func _try_spawn(parent: Dictionary, ordinal: int, world_seed: int, existing: Array, environment_index: Dictionary = {}) -> Dictionary:
 	var parent_id := str(parent.get("id", "plant"))
+	var species := str(parent.get("species", ""))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(hash("%d:%s:%d" % [world_seed, parent_id, ordinal]))
 	var origin := Vector2(float(parent.get("x", 0.0)), float(parent.get("z", 0.0)))
@@ -225,11 +223,7 @@ static func _try_spawn(parent: Dictionary, ordinal: int, world_seed: int, existi
 		var angle := rng.randf_range(0.0, TAU)
 		var distance := rng.randf_range(1.4, 3.2)
 		var point := origin + Vector2(cos(angle), sin(angle)) * distance
-		if not _is_plantable(point):
-			continue
-		if Vector2(point.x + 4.5, point.y - 2.5).length() < 3.5:
-			continue
-		if Vector2(point.x - 3.5, point.y + 1.2).length() < 3.2:
+		if not EnvironmentalSimulation.is_suitable(point, species, environment_index):
 			continue
 		var too_close := false
 		for other in existing:
@@ -239,7 +233,6 @@ static func _try_spawn(parent: Dictionary, ordinal: int, world_seed: int, existi
 				break
 		if too_close:
 			continue
-		var species := str(parent.get("species", ""))
 		var new_id := "%s_s%d" % [parent_id, ordinal]
 		return _make_plant(new_id, species, point, 0.0)
 	return {}
