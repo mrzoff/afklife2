@@ -20,7 +20,16 @@ This is a **new project**, not a mechanical port of the Unity AFK Island repo. T
 - Save on startup, pause, resume and close
 - Headless persistence smoke tests
 
-The offline growth accumulator is currently authoritative foundation data only. It does not yet animate plant growth or resident jobs; those arrive in later stages.
+### Stage 2 — Living ecosystem
+- Versioned save schema v2 with migration from v1
+- Persistent plant records with stable IDs, species, position and age
+- Three growth stages for trees, shrubs and flowers
+- Deterministic offline maturation and natural spread at production time scale
+- AFK invariant: equal elapsed time yields equal plant results (session chopping safe)
+- Plant visuals reconstructed from saved world state
+- Soft spatial plateau ~220–224; hard population cap 240
+
+Residents and buildings remain visual placeholders; autonomous village jobs are a later stage.
 
 ## Open in Godot
 

@@ -6,6 +6,7 @@ on:
       - master
       - stage-0-foundation
       - stage-1-save-offline
+      - stage-2-living-ecosystem
   pull_request:
     branches:
       - master
@@ -27,6 +28,15 @@ jobs:
 
       - name: Save and offline simulation smoke
         run: godot --headless --path . -s res://tests/smoke_persistence.gd
+
+      - name: Plant lifecycle and migration smoke
+        run: godot --headless --path . -s res://tests/smoke_plants.gd
+
+      - name: AFK elapsed-time equivalence smoke
+        run: godot --headless --path . -s res://tests/smoke_afk_equivalence.gd
+
+      - name: AFK session persist equivalence smoke
+        run: godot --headless --path . -s res://tests/smoke_afk_session_persist.gd
 
       - name: Main scene smoke
         run: godot --headless --path . -s res://tests/smoke_main.gd

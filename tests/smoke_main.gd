@@ -28,6 +28,9 @@ func _run() -> void:
 		return
 
 	var failures := 0
+	if world.get("plant_state").size() < 60:
+		push_error("SMOKE saved plant state missing from world builder")
+		failures += 1
 	failures += _check_group(world, "Trees", 20)
 	failures += _check_group(world, "Shrubs", 10)
 	failures += _check_group(world, "Flowers", 10)
@@ -48,6 +51,10 @@ func _run() -> void:
 		" residents=", world.get_node("Residents").get_child_count(),
 		" birds=", world.get_node("Birds").get_child_count()
 	)
+	var main_scene := root.get_node_or_null("Main")
+	if main_scene != null:
+		main_scene.queue_free()
+		await process_frame
 	quit(0)
 
 
