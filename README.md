@@ -2,35 +2,41 @@
 
 Living Island Village prototype on **Godot 4.3** (GDScript).
 
-This is a **new project**, not a mechanical port of the Unity AFK Island repo.
-The Unity project remains the rules/reference archive.
+This is a **new project**, not a mechanical port of the Unity AFK Island repo. The Unity project remains the rules/reference archive.
 
-## Current milestone — Visual Prototype 0.1
+## Current milestones
 
+### Visual Prototype 0.1
 - Organic island mesh + sand ring + pond
 - Procedural trees / shrubs / flowers (Poisson disk placement)
-- One house, three residents, birds
-- Orthographic camera: drag pan, wheel zoom, arrow keys
+- One house, three resident placeholders, birds
+- Orthographic camera: drag pan, wheel zoom
 - Mobile renderer enabled for early Android path
+
+### Stage 1 — Save and offline foundation
+- Versioned JSON save data and safe replacement with backup
+- UTC timestamps and deterministic world seed restore
+- Bounded offline catch-up (maximum seven days)
+- Save on startup, pause, resume and close
+- Headless persistence smoke tests
+
+The offline growth accumulator is currently authoritative foundation data only. It does not yet animate plant growth or resident jobs; those arrive in later stages.
 
 ## Open in Godot
 
-1. Install / use Godot **4.3 Stable**
-2. Import `project.godot`
-3. Run main scene (`F5`)
+1. Use Godot **4.3 Stable**.
+2. Import `project.godot`.
+3. Run the main scene (`F5`).
 
-Do **not** press Run/Play while a utility script is open (e.g. `scripts/world/island_mesh_builder.gd`). Those files are `RefCounted` helpers, not entry points — Godot will show an alert about `SceneTree`/`MainLoop`.
-
-Local editor used during bootstrap: `D:\Godot\Godot_v4.3-stable_win64.exe`
+Do **not** press Run/Play while a utility script is open (e.g. `scripts/world/island_mesh_builder.gd`). Those files are `RefCounted` helpers, not entry points.
 
 ### Headless smoke (Windows)
 
 ```powershell
 & "D:\Godot\Godot_v4.3-stable_win64_console.exe" --headless --path "D:\afk\AFKIsland-2.0" -s "res://tests/smoke_mesh.gd"
+& "D:\Godot\Godot_v4.3-stable_win64_console.exe" --headless --path "D:\afk\AFKIsland-2.0" -s "res://tests/smoke_persistence.gd"
 & "D:\Godot\Godot_v4.3-stable_win64_console.exe" --headless --path "D:\afk\AFKIsland-2.0" -s "res://tests/smoke_main.gd"
 ```
-
-Expect `SMOKE main_ok` with ~38 trees, 3 residents, 5 birds. Headless runs may log dummy-renderer `Parameter "m" is null` noise; ignore if smoke scripts pass.
 
 ## Layout
 
@@ -38,18 +44,11 @@ Expect `SMOKE main_ok` with ~38 trees, 3 residents, 5 birds. Headless runs may l
 scenes/        main and future gameplay scenes
 scripts/       core, world, interaction, residents, animals
 data/          Resource definitions (later stages)
-assets/        glTF packs after license audit
+assets/        audited art packs
 docs/          concept notes and stage reports
-tests/         future deterministic checks
+tests/         deterministic headless checks
 ASSET_LICENSES.csv
 ```
-
-## Next steps
-
-1. Stage 0 remainder: GDD 2.0 + Unity rule map
-2. Swap placeholders for audited CC0 packs (Quaternius / KayKit / Kenney)
-3. Stage 1: Android export smoke on a real device
-4. Stage 3+: ecosystem growth and offline simulation
 
 ## Controls
 

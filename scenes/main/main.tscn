@@ -1,9 +1,11 @@
-[gd_scene load_steps=3 format=3 uid="uid://bq8afkislandmain01"]
+[gd_scene load_steps=4 format=3 uid="uid://bq8afkislandmain01"]
 
 [ext_resource type="Script" path="res://scripts/world/prototype_world_builder.gd" id="1_world"]
 [ext_resource type="Script" path="res://scripts/interaction/ortho_camera_controller.gd" id="2_cam"]
+[ext_resource type="Script" path="res://scripts/core/game_bootstrap.gd" id="3_bootstrap"]
 
 [node name="Main" type="Node3D"]
+script = ExtResource("3_bootstrap")
 
 [node name="World" type="Node3D" parent="."]
 script = ExtResource("1_world")
