@@ -4,6 +4,8 @@ extends Node3D
 var _save_data: Dictionary = {}
 var _startup_failed := false
 var _startup_report: Dictionary = {}
+var _autosave_accumulator := 0.0
+const AUTOSAVE_INTERVAL_SECONDS := 60.0
 
 
 func _enter_tree() -> void:
@@ -44,6 +46,15 @@ func _enter_tree() -> void:
 		world_node.set("plant_state", _save_data["plants"])
 
 
+func _process(delta: float) -> void:
+	if _startup_failed or _save_data.is_empty():
+		return
+	_autosave_accumulator += delta
+	if _autosave_accumulator >= AUTOSAVE_INTERVAL_SECONDS:
+		_autosave_accumulator = fmod(_autosave_accumulator, AUTOSAVE_INTERVAL_SECONDS)
+		_advance_and_save("autosave")
+
+
 func _ready() -> void:
 	if _startup_failed:
 		return
@@ -69,11 +80,16 @@ func _advance_and_save(reason: String) -> void:
 		return
 	var world_node := get_node_or_null("World")
 	if world_node != null and world_node.has_method("refresh_vegetation"):
-		world_node.call("refresh_vegetation", _save_data["plants"])
+		if int(report.get("plants_matured", 0)) > 0 or int(report.get("plants_sprouted", 0)) > 0:
+			world_node.call("refresh_vegetation", _save_data["plants"])
 	_log_report(report, reason)
 
 
 func _log_report(report: Dictionary, reason: String) -> void:
+	if reason == "autosave":
+		if int(report.get("plants_matured", 0)) > 0 or int(report.get("plants_sprouted", 0)) > 0:
+			print("ECOSYSTEM: plants ", report.get("plant_count", 0), "; matured +", report.get("plants_matured", 0), "; sprouted +", report.get("plants_sprouted", 0))
+		return
 	if int(report.get("simulated_seconds", 0)) > 0:
 		print(
 			"AFK RETURN: simulated ", report["simulated_seconds"],

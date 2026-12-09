@@ -18,6 +18,7 @@ Make vegetation authoritative saved world state rather than a fresh visual-only 
 - Deterministic offline maturation and natural spread, with spacing and island-boundary checks.
 - Global population cap of 240 plants to bound simulation and mobile rendering.
 - Startup catch-up runs before child world nodes build their visuals.
+- A 60-second active-session autosave advances the same simulation and refreshes visuals only when plants change.
 - Plant visuals are reconstructed from saved plant records; generated meshes are not stored.
 - Return log reports population, maturation and new sprouts.
 - Smoke coverage for deterministic generation, growth/spread, offline integration and v1-to-v2 save migration.
