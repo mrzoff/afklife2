@@ -123,7 +123,7 @@ static func growth_stage(species: String, age_seconds: float) -> int:
 		"shrub":
 			if age_seconds < 3600.0:
 				return 0
-			if age_seconds < 6.0 * 3600.0:
+			if age_seconds < 6.5 * 3600.0:
 				return 1
 			return 2
 		"flower":
