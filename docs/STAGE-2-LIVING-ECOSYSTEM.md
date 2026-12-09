@@ -17,7 +17,8 @@ Make vegetation authoritative saved world state rather than a fresh visual-only 
 - Three growth stages per species, derived from saved age.
 - Production growth milestones: trees 1h / 6h, shrubs 1h / 6.5h, flowers 1.5h / 6h.
 - Production natural spread intervals: flowers 4h, shrubs 6h, trees 8h.
-- Deterministic natural spread with spacing and island-boundary checks.
+- Deterministic natural spread with spacing, island-boundary and pond/shoreline exclusion checks.
+- Legacy plant records placed in the pond are filtered during simulation, including zero-elapsed load passes.
 - Global population cap of 240 plants to bound simulation and mobile rendering.
 - Soft spatial plateau typically near ~220–224 plants; hard cap 240 remains a safety limit, not a fill target.
 - Startup catch-up runs before child world nodes build their visuals.

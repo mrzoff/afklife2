@@ -13,10 +13,16 @@ const SHRUB_SPREAD_SECONDS := 6.0 * 3600.0
 const FLOWER_SPREAD_SECONDS := 4.0 * 3600.0
 const ISLAND_RADIUS_X := 18.0
 const ISLAND_RADIUS_Z := 14.0
+# Keep vegetation off the starter pond, including a small dry-shore margin.
+const POND_CENTER := Vector2(-4.5, 2.5)
+const POND_CLEARANCE_RADIUS_X := 3.25
+const POND_CLEARANCE_RADIUS_Z := 2.60
 
 # Internal AFK quantum in biological seconds. Offline catch-up is subdivided into
 # these steps so one long absence matches many shorter sessions for the same elapsed time.
 const BIOLOGICAL_STEP_SECONDS := 3600.0
+
+
 static func create_initial_plants(world_seed: int) -> Array:
 	var plants: Array = []
 	var land := Rect2(-14.0, -11.0, 28.0, 22.0)
@@ -70,7 +76,14 @@ static func advance(
 	world_seed: int,
 	biological_time_before: float = 0.0
 ) -> Dictionary:
-	var plants: Array = source_plants.duplicate(true)
+	# Also clean up invalid records from saves created before habitat checks existed.
+	# This keeps old pond plants from rendering or acting as spread parents.
+	var plants: Array = []
+	for plant in source_plants:
+		var point := Vector2(float(plant.get("x", 0.0)), float(plant.get("z", 0.0)))
+		if _is_plantable(point):
+			plants.append(plant.duplicate(true))
+
 	var elapsed := maxi(elapsed_seconds, 0)
 	if elapsed == 0 or plants.is_empty():
 		return {"plants": plants, "sprouted": 0, "matured": 0}
@@ -202,7 +215,13 @@ static func _make_plant(plant_id: String, species: String, point: Vector2, age: 
 static func _is_plantable(point: Vector2) -> bool:
 	var nx := point.x / ISLAND_RADIUS_X
 	var nz := point.y / ISLAND_RADIUS_Z
-	return sqrt(nx * nx + nz * nz) < 0.78
+	if sqrt(nx * nx + nz * nz) >= 0.78:
+		return false
+
+	var pond_local := point - POND_CENTER
+	var pond_x := pond_local.x / POND_CLEARANCE_RADIUS_X
+	var pond_z := pond_local.y / POND_CLEARANCE_RADIUS_Z
+	return pond_x * pond_x + pond_z * pond_z >= 1.0
 
 
 static func _spread_interval(species: String) -> float:

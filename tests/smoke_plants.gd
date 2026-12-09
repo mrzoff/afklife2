@@ -34,6 +34,25 @@ func _run() -> void:
 			failures += 1
 			break
 
+	# Initial placement must stay on dry land and outside the pond shoreline.
+	for plant in initial:
+		var point := Vector2(float(plant["x"]), float(plant["z"]))
+		if not PlantSimulation._is_plantable(point):
+			push_error("SMOKE initial plant spawned in water: " + str(plant["id"]))
+			failures += 1
+			break
+
+	# Legacy saves may contain pond plants; discard them even on a zero-time load pass.
+	var legacy_pond_plant := {
+		"id": "legacy_pond_plant", "species": "tree",
+		"x": PlantSimulation.POND_CENTER.x, "z": PlantSimulation.POND_CENTER.y,
+		"age_seconds": 20000.0, "spread_seconds": 0.0, "spread_count": 0
+	}
+	var cleaned := PlantSimulation.advance([legacy_pond_plant], 0, 20261209)
+	if not cleaned["plants"].is_empty():
+		push_error("SMOKE legacy pond plant was not removed")
+		failures += 1
+
 	# Production early growth window: maturation plus at least one natural sprout.
 	var eight_hours := PlantSimulation.advance(initial, 8 * 60 * 60, 20261209)
 	if int(eight_hours["matured"]) <= 0:
@@ -70,6 +89,12 @@ func _run() -> void:
 				push_error("SMOKE offline plant IDs are not deterministic")
 				failures += 1
 				break
+	for plant in advanced["plants"]:
+		var point := Vector2(float(plant["x"]), float(plant["z"]))
+		if not PlantSimulation._is_plantable(point):
+			push_error("SMOKE spread produced a plant in water: " + str(plant["id"]))
+			failures += 1
+			break
 	if advanced["plants"].size() <= initial.size():
 		push_error("SMOKE mature plants did not spread during a full day")
 		failures += 1
