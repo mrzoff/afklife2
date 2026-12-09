@@ -146,7 +146,7 @@ static func _advance_biological_step(
 		for attempt in available:
 			if plants.size() >= MAX_PLANTS:
 				break
-			var child := _try_spawn(parent, spread_count + attempt + 1, world_seed, plants)
+			var child := _try_spawn(parent, spread_count + attempt + 1, world_seed, plants, environment_index)
 			if not child.is_empty():
 				plants.append(child)
 				sprouted += 1
@@ -213,8 +213,9 @@ static func _spread_interval(species: String) -> float:
 	return 0.0
 
 
-static func _try_spawn(parent: Dictionary, ordinal: int, world_seed: int, existing: Array) -> Dictionary:
+static func _try_spawn(parent: Dictionary, ordinal: int, world_seed: int, existing: Array, environment_index: Dictionary = {}) -> Dictionary:
 	var parent_id := str(parent.get("id", "plant"))
+	var species := str(parent.get("species", ""))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(hash("%d:%s:%d" % [world_seed, parent_id, ordinal]))
 	var origin := Vector2(float(parent.get("x", 0.0)), float(parent.get("z", 0.0)))
@@ -222,7 +223,7 @@ static func _try_spawn(parent: Dictionary, ordinal: int, world_seed: int, existi
 		var angle := rng.randf_range(0.0, TAU)
 		var distance := rng.randf_range(1.4, 3.2)
 		var point := origin + Vector2(cos(angle), sin(angle)) * distance
-		if not _is_plantable(point):
+		if not EnvironmentalSimulation.is_suitable(point, species, environment_index):
 			continue
 		var too_close := false
 		for other in existing:
@@ -232,7 +233,6 @@ static func _try_spawn(parent: Dictionary, ordinal: int, world_seed: int, existi
 				break
 		if too_close:
 			continue
-		var species := str(parent.get("species", ""))
 		var new_id := "%s_s%d" % [parent_id, ordinal]
 		return _make_plant(new_id, species, point, 0.0)
 	return {}

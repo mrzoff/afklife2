@@ -59,6 +59,22 @@ static func advance_one_step(state: Dictionary, plants: Array) -> Dictionary:
 		cells[i] = cell
 	return {"last_step": int(state.get("last_step", 0)) + 1, "cells": cells}
 
+static func is_suitable(point: Vector2, species: String, indexed_cells: Dictionary) -> bool:
+	if not HabitatModel.is_plantable(point, species):
+		return false
+	if indexed_cells.is_empty():
+		return true
+	var cell_id := HabitatModel.cell_id_at(point)
+	if cell_id.is_empty() or not indexed_cells.has(cell_id):
+		return false
+	var cell: Dictionary = indexed_cells[cell_id]
+	var definition := PlantSpeciesCatalog.definition(species)
+	if definition.is_empty():
+		return false
+	var moisture := float(cell.get("moisture", 0.55))
+	var fertility := float(cell.get("fertility", 0.60))
+	return moisture >= float(definition["moisture_min"]) - 0.12 and moisture <= float(definition["moisture_max"]) + 0.08 and fertility >= float(definition["fertility_need"]) * 0.55
+
 static func growth_modifier(point: Vector2, species: String, indexed_cells: Dictionary) -> float:
 	var cell_id := HabitatModel.cell_id_at(point)
 	if cell_id.is_empty() or not indexed_cells.has(cell_id):
@@ -74,6 +90,7 @@ static func growth_modifier(point: Vector2, species: String, indexed_cells: Dict
 		moisture_fit = 1.0 - minf((float(definition["moisture_min"]) - moisture) * 0.45, 0.18)
 	elif moisture > float(definition["moisture_max"]):
 		moisture_fit = 1.0 - minf((moisture - float(definition["moisture_max"])) * 0.35, 0.14)
-	var fertility_fit := 0.94 + fertility * 0.10
+	var fertility_need := float(definition["fertility_need"])
+	var fertility_fit := clampf(0.98 + (fertility - fertility_need) * 0.10, 0.90, 1.06)
 	var weight := float(definition["growth_weight"])
 	return clampf((moisture_fit * fertility_fit) * weight + (1.0 - weight), 0.90, 1.06)
