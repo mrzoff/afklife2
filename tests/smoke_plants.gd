@@ -1,5 +1,5 @@
 extends SceneTree
-## Deterministic plant lifecycle, accelerated QA, spread and schema migration smoke tests.
+## Deterministic plant lifecycle, production-time spread and schema migration smoke tests.
 
 
 func _init() -> void:
@@ -8,6 +8,10 @@ func _init() -> void:
 
 func _run() -> void:
 	var failures := 0
+	if absf(PlantSimulation.TEST_TIME_SCALE - 1.0) > 0.0001:
+		push_error("SMOKE production suite requires TEST_TIME_SCALE == 1.0")
+		failures += 1
+
 	var initial := PlantSimulation.create_initial_plants(20261209)
 	var repeated := PlantSimulation.create_initial_plants(20261209)
 	if initial.size() != repeated.size() or initial.size() < 60:
@@ -30,21 +34,20 @@ func _run() -> void:
 			failures += 1
 			break
 
-	# With the temporary 100x QA clock, one real hour exercises a full early-growth window.
-	var one_hour := PlantSimulation.advance(initial, 60 * 60, 20261209)
-	if int(one_hour["matured"]) <= 0:
-		push_error("SMOKE accelerated one-hour run did not mature any plants")
+	# Production early growth window: maturation plus at least one natural sprout.
+	var eight_hours := PlantSimulation.advance(initial, 8 * 60 * 60, 20261209)
+	if int(eight_hours["matured"]) <= 0:
+		push_error("SMOKE eight-hour production run did not mature any plants")
 		failures += 1
-	if int(one_hour["sprouted"]) <= 0:
-		push_error("SMOKE accelerated one-hour run did not produce any sprouts")
+	if int(eight_hours["sprouted"]) <= 0:
+		push_error("SMOKE eight-hour production run did not produce any sprouts")
 		failures += 1
-	if one_hour["plants"].size() > PlantSimulation.MAX_PLANTS:
-		push_error("SMOKE one-hour population cap exceeded")
+	if eight_hours["plants"].size() > PlantSimulation.MAX_PLANTS:
+		push_error("SMOKE eight-hour population cap exceeded")
 		failures += 1
 
-	# A 3.5-minute real-time QA window (5h50m biological) should retain
-	# a visible mix of mid-growth and mature shrubs/flowers, not mature them all.
-	var balance_window := PlantSimulation.advance(initial, 210, 20261209)
+	# Around the mid→adult transition, shrubs and flowers should still show a mix.
+	var balance_window := PlantSimulation.advance(initial, int(5.8 * 3600.0), 20261209)
 	var stage_counts := {"shrub": [0, 0, 0], "flower": [0, 0, 0]}
 	for plant in balance_window["plants"]:
 		var species := str(plant.get("species", ""))
@@ -53,8 +56,9 @@ func _run() -> void:
 			stage_counts[species][stage] += 1
 	for species in ["shrub", "flower"]:
 		if stage_counts[species][1] <= 0 or stage_counts[species][2] <= 0:
-			push_error("SMOKE QA balance window lost stage diversity for " + species)
+			push_error("SMOKE production balance window lost stage diversity for " + species)
 			failures += 1
+
 	var advanced := PlantSimulation.advance(initial, 24 * 60 * 60, 20261209)
 	var repeated_advance := PlantSimulation.advance(initial, 24 * 60 * 60, 20261209)
 	if advanced["plants"].size() != repeated_advance["plants"].size():
@@ -73,7 +77,6 @@ func _run() -> void:
 		push_error("SMOKE one-day population cap exceeded")
 		failures += 1
 
-	# Seven-day catch-up must remain bounded and deterministic even with the QA multiplier.
 	var capped := PlantSimulation.advance(initial, 7 * 24 * 60 * 60, 20261209)
 	if capped["plants"].size() > PlantSimulation.MAX_PLANTS:
 		push_error("SMOKE seven-day population cap exceeded")
@@ -131,8 +134,17 @@ func _run() -> void:
 		push_error("SMOKE plant state and report count differ")
 		failures += 1
 	if int(report["simulated_seconds"]) != 24 * 60 * 60:
-		push_error("SMOKE biological QA multiplier changed the real-world clock")
+		push_error("SMOKE biological clock changed the real-world offline seconds")
 		failures += 1
 
-	print("SMOKE plants_initial=", initial.size(), " balance_window_shrub=", stage_counts["shrub"], " balance_window_flower=", stage_counts["flower"], " after_hour=", one_hour["plants"].size(), " after_day=", advanced["plants"].size(), " after_week=", capped["plants"].size(), " failures=", failures)
+	print(
+		"SMOKE plants_initial=", initial.size(),
+		" balance_window_shrub=", stage_counts["shrub"],
+		" balance_window_flower=", stage_counts["flower"],
+		" after_8h=", eight_hours["plants"].size(),
+		" after_day=", advanced["plants"].size(),
+		" after_week=", capped["plants"].size(),
+		" scale=", PlantSimulation.TEST_TIME_SCALE,
+		" failures=", failures
+	)
 	quit(1 if failures > 0 else 0)

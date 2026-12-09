@@ -4,9 +4,8 @@ extends RefCounted
 
 const MAX_PLANTS := 240
 
-# TEMPORARY QA SETTING: plant biology runs 100x faster for Stage 2 manual tests.
-# Restore to 1.0 after acceptance; never ship the accelerated value.
-const TEST_TIME_SCALE := 100.0
+# Production biological clock. Keep at 1.0 for shipping builds.
+const TEST_TIME_SCALE := 1.0
 
 # Production balance: visible early growth, then a slower path to a mature ecosystem.
 const TREE_SPREAD_SECONDS := 8.0 * 3600.0

@@ -24,10 +24,10 @@ This is a **new project**, not a mechanical port of the Unity AFK Island repo. T
 - Versioned save schema v2 with migration from v1
 - Persistent plant records with stable IDs, species, position and age
 - Three growth stages for trees, shrubs and flowers
-- Deterministic offline maturation and natural spread
+- Deterministic offline maturation and natural spread at production time scale
 - AFK invariant: equal elapsed time yields equal plant results (session chopping safe)
 - Plant visuals reconstructed from saved world state
-- Soft spatial plateau ~221; hard population cap 240
+- Soft spatial plateau ~220–224; hard population cap 240
 
 Residents and buildings remain visual placeholders; autonomous village jobs are a later stage.
 

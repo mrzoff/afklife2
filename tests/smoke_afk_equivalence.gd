@@ -8,12 +8,15 @@ func _init() -> void:
 
 func _run() -> void:
 	var failures := 0
+	if absf(PlantSimulation.TEST_TIME_SCALE - 1.0) > 0.0001:
+		push_error("SMOKE AFK equivalence requires TEST_TIME_SCALE == 1.0")
+		failures += 1
 	var seed_value := 20261209
 	var initial := PlantSimulation.create_initial_plants(seed_value)
 
 	# Partial-quantum chopping: 1×90m == 3×30m == 90×1m
-	# At TEST_TIME_SCALE=100, 1 real minute yields a non-aligned biological remainder
-	# (6000 bio seconds = 1h + 2400s), so this covers incomplete internal steps.
+	# At production scale, 90 minutes crosses one absolute biological hour boundary
+	# with a non-zero remainder, so incomplete quanta stay covered.
 	var ninety_once := PlantSimulation.advance(initial, 90 * 60, seed_value)
 	var ninety_by_30 := _advance_in_chunks(initial, 90 * 60, 30 * 60, seed_value)
 	var ninety_by_1 := _advance_in_chunks(initial, 90 * 60, 60, seed_value)

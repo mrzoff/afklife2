@@ -35,5 +35,8 @@ jobs:
       - name: AFK elapsed-time equivalence smoke
         run: godot --headless --path . -s res://tests/smoke_afk_equivalence.gd
 
+      - name: AFK session persist equivalence smoke
+        run: godot --headless --path . -s res://tests/smoke_afk_session_persist.gd
+
       - name: Main scene smoke
         run: godot --headless --path . -s res://tests/smoke_main.gd
